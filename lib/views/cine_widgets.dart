@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../models/tipo_registro.dart';
 import '../theme/app_theme.dart';
 
 class LogoCineMovie extends StatelessWidget {
@@ -304,5 +305,16 @@ class NotaEstrela extends StatelessWidget {
           ),
       ],
     );
+  }
+}
+
+IconData iconeDoTipo(TipoRegistro tipo) {
+  switch (tipo) {
+    case TipoRegistro.quero:
+      return Icons.bookmark_add_outlined;
+    case TipoRegistro.assistido:
+      return Icons.visibility;
+    case TipoRegistro.nunca:
+      return Icons.block;
   }
 }

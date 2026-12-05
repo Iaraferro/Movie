@@ -24,7 +24,13 @@ class _DiarioPageState extends State<DiarioPage>
   @override
   void initState() {
     super.initState();
-    _abas = TabController(length: TipoRegistro.values.length, vsync: this);
+    _abas = TabController(
+      length: TipoRegistro.values.length,
+      initialIndex: TipoRegistro.values.indexOf(
+        context.read<DiarioViewModel>().tipo,
+      ),
+      vsync: this,
+    );
     _abas.addListener(() {
       if (_abas.indexIsChanging) return;
       context
@@ -135,9 +141,20 @@ class _DiarioPageState extends State<DiarioPage>
   }
 
   Widget _buildVazio(TipoRegistro tipo) {
-    final texto = tipo == TipoRegistro.assistido
-        ? 'Você ainda não registrou nenhum filme assistido.'
-        : 'Nenhum filme na lista de nunca assistir.';
+    final (texto, dica) = switch (tipo) {
+      TipoRegistro.quero => (
+          'Nenhum filme na sua lista para ver depois.',
+          'Abra um filme e salve em "Quero assistir".',
+        ),
+      TipoRegistro.assistido => (
+          'Você ainda não registrou nenhum filme assistido.',
+          'Abra um filme e use o botão do diário para começar.',
+        ),
+      TipoRegistro.nunca => (
+          'Nenhum filme na lista de nunca assistir.',
+          'Abra um filme e use o botão do diário para começar.',
+        ),
+    };
 
     return Center(
       child: Padding(
@@ -153,10 +170,10 @@ class _DiarioPageState extends State<DiarioPage>
               style: Fontes.titulo(tamanho: 19, peso: FontWeight.w600),
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Abra um filme e use o botão do diário para começar.',
+            Text(
+              dica,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: Cores.textoFraco),
+              style: const TextStyle(fontSize: 13, color: Cores.textoFraco),
             ),
           ],
         ),
@@ -255,6 +272,17 @@ class _DiarioPageState extends State<DiarioPage>
               child: Wrap(
                 spacing: 4,
                 children: [
+                  if (registro.tipo == TipoRegistro.quero)
+                    TextButton.icon(
+                      onPressed: vm.ocupado
+                          ? null
+                          : () => _editar(registro, TipoRegistro.assistido),
+                      icon: const Icon(Icons.visibility, size: 18),
+                      label: const Text('Já assisti'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: Cores.lilas,
+                      ),
+                    ),
                   TextButton.icon(
                     onPressed: vm.ocupado ? null : () => _editar(registro),
                     icon: const Icon(Icons.edit, size: 18),
@@ -277,33 +305,39 @@ class _DiarioPageState extends State<DiarioPage>
   }
 
   Widget _buildSelo(RegistroDiario registro, ColorScheme cores) {
-    if (registro.tipo == TipoRegistro.nunca) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(
-          border: Border.all(color: cores.error),
-          borderRadius: BorderRadius.circular(4),
+    return switch (registro.tipo) {
+      TipoRegistro.nunca => _buildEtiqueta('NÃO VOU VER', cores.error),
+      TipoRegistro.quero => _buildEtiqueta('QUERO VER', Cores.lilas),
+      TipoRegistro.assistido => NotaEstrela(
+          texto: '${registro.nota ?? 0}/10',
         ),
-        child: Text(
-          'NÃO VOU VER',
-          style: TextStyle(
-            fontSize: 10,
-            letterSpacing: 1,
-            fontWeight: FontWeight.bold,
-            color: cores.error,
-          ),
-        ),
-      );
-    }
-
-    return NotaEstrela(texto: '${registro.nota ?? 0}/10');
+    };
   }
 
-  Future<void> _editar(RegistroDiario registro) async {
+  Widget _buildEtiqueta(String texto, Color cor) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        border: Border.all(color: cor),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(
+        texto,
+        style: TextStyle(
+          fontSize: 10,
+          letterSpacing: 1,
+          fontWeight: FontWeight.bold,
+          color: cor,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _editar(RegistroDiario registro, [TipoRegistro? tipo]) async {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => DiarioFormPage.editar(registro: registro),
+        builder: (_) => DiarioFormPage.editar(registro: registro, tipo: tipo),
       ),
     );
   }

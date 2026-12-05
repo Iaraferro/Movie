@@ -19,9 +19,12 @@ class DiarioFormPage extends StatefulWidget {
     required this.tipoInicial,
   }) : registro = null;
 
-  DiarioFormPage.editar({super.key, required RegistroDiario this.registro})
-      : filme = null,
-        tipoInicial = registro.tipo;
+  DiarioFormPage.editar({
+    super.key,
+    required RegistroDiario this.registro,
+    TipoRegistro? tipo,
+  })  : filme = null,
+        tipoInicial = tipo ?? registro.tipo;
 
   bool get ehEdicao => registro != null;
 
@@ -105,14 +108,16 @@ class _DiarioFormPageState extends State<DiarioFormPage> {
                   const SizedBox(height: 8),
                   _buildEscolhaTipo(),
                   const SizedBox(height: 24),
-                  if (_tipo == TipoRegistro.assistido) ...[
+                  if (_tipo.temNota) ...[
                     _buildNota(),
                     const SizedBox(height: 24),
                     _buildComentario(),
                     const SizedBox(height: 8),
                     _buildComentarioPublico(),
-                  ] else
-                    _buildMotivo(),
+                  ] else if (_tipo.temMotivo)
+                    _buildMotivo()
+                  else
+                    _buildAvisoQuero(),
                   const SizedBox(height: 32),
                   _buildBotaoSalvar(vm.ocupado),
                 ],
@@ -156,23 +161,45 @@ class _DiarioFormPageState extends State<DiarioFormPage> {
   }
 
   Widget _buildEscolhaTipo() {
-    return SegmentedButton<TipoRegistro>(
-      segments: TipoRegistro.values
-          .map(
-            (tipo) => ButtonSegment(
-              value: tipo,
-              label: Text(tipo.titulo),
-              icon: Icon(
-                tipo == TipoRegistro.assistido ? Icons.visibility : Icons.block,
-                size: 18,
-              ),
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: TipoRegistro.values.map((tipo) {
+        final selecionado = tipo == _tipo;
+        final cor = selecionado ? Cores.roxoEscuro : Cores.texto;
+
+        return ChoiceChip(
+          label: Text(tipo.titulo),
+          avatar: Icon(iconeDoTipo(tipo), size: 18, color: cor),
+          selected: selecionado,
+          showCheckmark: false,
+          labelStyle: TextStyle(fontWeight: FontWeight.w700, color: cor),
+          onSelected: (_) => setState(() => _tipo = tipo),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildAvisoQuero() {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        border: Border.all(color: Cores.borda),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: const Row(
+        children: [
+          Icon(Icons.bookmark_add_outlined, color: Cores.lilas),
+          SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              'O filme entra na sua lista de Quero assistir. Depois que '
+              'você ver, é só marcar como assistido e dar a nota.',
+              style: TextStyle(fontSize: 13, height: 1.4),
             ),
-          )
-          .toList(),
-      selected: {_tipo},
-      onSelectionChanged: (escolha) {
-        setState(() => _tipo = escolha.first);
-      },
+          ),
+        ],
+      ),
     );
   }
 
@@ -306,39 +333,52 @@ class _DiarioFormPageState extends State<DiarioFormPage> {
     );
   }
 
+  String _avisoDeSucesso() {
+    if (!widget.ehEdicao) {
+      return _tipo == TipoRegistro.quero
+          ? 'Adicionado à sua lista.'
+          : 'Salvo no seu diário.';
+    }
+    final antes = widget.registro!.tipo;
+    return antes == TipoRegistro.quero && _tipo.temNota
+        ? 'Marcado como assistido.'
+        : 'Registro atualizado.';
+  }
+
   Future<void> _salvar() async {
     if (!(_formulario.currentState?.validate() ?? false)) return;
 
     final comentario = _comentario.text.trim();
     final publico = _comentarioPublico.text.trim();
     final motivo = _motivo.text.trim();
-    final ehAssistido = _tipo == TipoRegistro.assistido;
 
-    final temComentario = ehAssistido && comentario.isNotEmpty;
-    final temPublico = ehAssistido && publico.isNotEmpty;
+    final temNota = _tipo.temNota;
+    final temMotivo = _tipo.temMotivo;
+    final temComentario = _tipo.temComentario && comentario.isNotEmpty;
+    final temPublico = _tipo.temComentario && publico.isNotEmpty;
 
     final RegistroDiario paraSalvar;
     if (widget.ehEdicao) {
       paraSalvar = widget.registro!.copyWith(
         tipo: _tipo,
-        nota: ehAssistido ? _nota : null,
+        nota: temNota ? _nota : null,
         comentario: temComentario ? comentario : null,
         comentarioPublico: temPublico ? publico : null,
-        motivo: ehAssistido ? null : motivo,
+        motivo: temMotivo ? motivo : null,
         // O copyWith ignora nulo: os "limpar" apagam de verdade.
-        limparNota: !ehAssistido,
+        limparNota: !temNota,
         limparComentario: !temComentario,
         limparComentarioPublico: !temPublico,
-        limparMotivo: ehAssistido,
+        limparMotivo: !temMotivo,
       );
     } else {
       paraSalvar = RegistroDiario.doFilme(
         widget.filme!,
         tipo: _tipo,
-        nota: ehAssistido ? _nota : null,
+        nota: temNota ? _nota : null,
         comentario: temComentario ? comentario : null,
         comentarioPublico: temPublico ? publico : null,
-        motivo: ehAssistido ? null : motivo,
+        motivo: temMotivo ? motivo : null,
       );
     }
 
@@ -357,12 +397,6 @@ class _DiarioFormPageState extends State<DiarioFormPage> {
     if (temPublico) await comentarios.carregar();
 
     navegacao.pop();
-    avisos.showSnackBar(
-      SnackBar(
-        content: Text(
-          widget.ehEdicao ? 'Registro atualizado.' : 'Salvo no seu diário.',
-        ),
-      ),
-    );
+    avisos.showSnackBar(SnackBar(content: Text(_avisoDeSucesso())));
   }
 }

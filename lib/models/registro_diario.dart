@@ -55,7 +55,6 @@ class RegistroDiario {
     }
 
     final tipo = TipoRegistro.deTexto(json['tipo']);
-    final ehNunca = tipo == TipoRegistro.nunca;
 
     return RegistroDiario(
       id: json['id']?.toString() ?? '',
@@ -63,27 +62,26 @@ class RegistroDiario {
       titulo: texto('titulo') ?? 'Sem título',
       posterPath: json['poster_path'] as String?,
       tipo: tipo,
-      nota: ehNunca ? null : (json['nota'] as num?)?.round(),
-      comentario: ehNunca ? null : texto('comentario'),
-      motivo: ehNunca ? texto('motivo') : null,
-      comentarioPublico: ehNunca ? null : texto('comentario_publico'),
+      nota: tipo.temNota ? (json['nota'] as num?)?.round() : null,
+      comentario: tipo.temComentario ? texto('comentario') : null,
+      motivo: tipo.temMotivo ? texto('motivo') : null,
+      comentarioPublico:
+          tipo.temComentario ? texto('comentario_publico') : null,
       criadoEm:
           DateTime.tryParse(json['data']?.toString() ?? '') ?? DateTime.now(),
     );
   }
 
   Map<String, dynamic> toJson() {
-    final ehNunca = tipo == TipoRegistro.nunca;
-
     return {
       'movie_id': movieId,
       'titulo': titulo,
       'poster_path': posterPath,
       'tipo': tipo.valor,
-      'nota': ehNunca ? null : nota,
-      'comentario': ehNunca ? null : comentario,
-      'motivo': ehNunca ? motivo : null,
-      'comentario_publico': ehNunca ? null : comentarioPublico,
+      'nota': tipo.temNota ? nota : null,
+      'comentario': tipo.temComentario ? comentario : null,
+      'motivo': tipo.temMotivo ? motivo : null,
+      'comentario_publico': tipo.temComentario ? comentarioPublico : null,
       'data': criadoEm.toIso8601String(),
     };
   }
@@ -125,6 +123,5 @@ class RegistroDiario {
     return '$dia/$mes/${criadoEm.year}';
   }
 
-  String? get descricao =>
-      tipo == TipoRegistro.assistido ? comentario : motivo;
+  String? get descricao => tipo.temMotivo ? motivo : comentario;
 }

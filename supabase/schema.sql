@@ -7,7 +7,7 @@ create table if not exists public.diario (
   movie_id bigint not null,
   titulo text not null,
   poster_path text,
-  tipo text not null check (tipo in ('assistido', 'nunca')),
+  tipo text not null check (tipo in ('quero', 'assistido', 'nunca')),
   nota numeric,
   comentario text,
   motivo text,
@@ -17,6 +17,25 @@ create table if not exists public.diario (
 
 alter table public.diario add column if not exists motivo text;
 alter table public.diario add column if not exists comentario_publico text;
+
+-- Em tabela que já existia, o check antigo não aceitava 'quero'.
+do $$
+declare
+  nome text;
+begin
+  for nome in
+    select conname
+    from pg_constraint
+    where conrelid = 'public.diario'::regclass
+      and contype = 'c'
+      and pg_get_constraintdef(oid) ilike '%tipo%'
+  loop
+    execute format('alter table public.diario drop constraint %I', nome);
+  end loop;
+end $$;
+
+alter table public.diario add constraint diario_tipo_check
+  check (tipo in ('quero', 'assistido', 'nunca'));
 
 alter table public.diario enable row level security;
 

@@ -12,7 +12,7 @@ enum OrdemDiario {
   const OrdemDiario(this.rotulo, this.coluna, this.crescente);
 
   static List<OrdemDiario> para(TipoRegistro tipo) {
-    if (tipo == TipoRegistro.nunca) {
+    if (!tipo.temNota) {
       return [OrdemDiario.recentes, OrdemDiario.titulo];
     }
     return values;

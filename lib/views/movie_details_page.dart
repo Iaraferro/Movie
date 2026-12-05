@@ -120,6 +120,21 @@ class MovieDetailsPage extends StatelessWidget {
                 ),
               ),
               ListTile(
+                leading: const Icon(
+                  Icons.bookmark_add_outlined,
+                  color: Cores.lilas,
+                ),
+                title: const Text(
+                  'Quero assistir',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: const Text('Salvar para ver mais pra frente'),
+                onTap: () {
+                  Navigator.pop(folha);
+                  _abrirFormulario(context, TipoRegistro.quero);
+                },
+              ),
+              ListTile(
                 leading: const Icon(Icons.visibility, color: Cores.lilas),
                 title: const Text(
                   'Adicionar ao diário',
