@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../models/movie.dart';
+import '../models/registro_diario.dart';
 import '../models/tipo_registro.dart';
+import '../repositories/diario_repository.dart';
 import '../theme/app_theme.dart';
+import '../viewmodels/registro_filme_viewmodel.dart';
 import 'cine_widgets.dart';
 import 'diario_form_page.dart';
 
@@ -12,6 +16,23 @@ class MovieDetailsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return ChangeNotifierProvider(
+      create: (ctx) => RegistroFilmeViewModel(ctx.read<DiarioRepository>())
+        ..carregar(movie.id),
+      child: _DetalhesView(movie: movie),
+    );
+  }
+}
+
+class _DetalhesView extends StatelessWidget {
+  final Movie movie;
+
+  const _DetalhesView({required this.movie});
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch<RegistroFilmeViewModel>();
+
     return Scaffold(
       body: SingleChildScrollView(
         child: Column(
@@ -43,14 +64,7 @@ class MovieDetailsPage extends StatelessWidget {
                     style: const TextStyle(fontSize: 15, height: 1.6),
                   ),
                   const SizedBox(height: 30),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: () => _abrirOpcoes(context),
-                      icon: const Icon(Icons.add),
-                      label: const Text('Adicionar ao diário'),
-                    ),
-                  ),
+                  _buildAcao(context, vm),
                 ],
               ),
             ),
@@ -100,6 +114,93 @@ class MovieDetailsPage extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  Widget _buildAcao(BuildContext context, RegistroFilmeViewModel vm) {
+    if (vm.verificando) {
+      return const SizedBox(
+        height: 48,
+        child: Center(
+          child: SizedBox(
+            width: 22,
+            height: 22,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ),
+      );
+    }
+
+    final registro = vm.registro;
+    if (registro == null) {
+      return SizedBox(
+        width: double.infinity,
+        child: FilledButton.icon(
+          onPressed: () => _abrirOpcoes(context),
+          icon: const Icon(Icons.add),
+          label: const Text('Adicionar ao diário'),
+        ),
+      );
+    }
+
+    return _buildNoDiario(context, registro);
+  }
+
+  Widget _buildNoDiario(BuildContext context, RegistroDiario registro) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+      decoration: BoxDecoration(
+        border: Border.all(color: Cores.lilas),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Icon(iconeDoTipo(registro.tipo), color: Cores.lilas, size: 22),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Rotulo(
+                  'No seu diário',
+                  cor: Cores.textoFraco,
+                  tamanho: 10,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  _resumo(registro),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Fontes.titulo(tamanho: 17, peso: FontWeight.w600),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Tooltip(
+            message: 'Editar',
+            child: Material(
+              color: Cores.lilas,
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () => _editar(context, registro),
+                child: const Padding(
+                  padding: EdgeInsets.all(10),
+                  child: Icon(Icons.edit, size: 18, color: Cores.roxoEscuro),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _resumo(RegistroDiario registro) {
+    if (registro.tipo.temNota && registro.nota != null) {
+      return '${registro.tipo.titulo} · nota ${registro.nota}/10';
+    }
+    return registro.tipo.titulo;
   }
 
   void _abrirOpcoes(BuildContext context) {
@@ -166,12 +267,29 @@ class MovieDetailsPage extends StatelessWidget {
     );
   }
 
-  void _abrirFormulario(BuildContext context, TipoRegistro tipo) {
-    Navigator.push(
+  Future<void> _abrirFormulario(BuildContext context, TipoRegistro tipo) async {
+    final vm = context.read<RegistroFilmeViewModel>();
+
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => DiarioFormPage.novo(filme: movie, tipoInicial: tipo),
       ),
     );
+
+    await vm.carregar(movie.id);
+  }
+
+  Future<void> _editar(BuildContext context, RegistroDiario registro) async {
+    final vm = context.read<RegistroFilmeViewModel>();
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => DiarioFormPage.editar(registro: registro),
+      ),
+    );
+
+    await vm.carregar(movie.id);
   }
 }

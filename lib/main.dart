@@ -34,6 +34,7 @@ Future<void> main() async {
   runApp(
     MultiProvider(
       providers: [
+        Provider<DiarioRepository>.value(value: diarioRepository),
         ChangeNotifierProvider(
           create: (_) => AuthViewModel(authService),
           lazy: false,

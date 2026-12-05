@@ -30,6 +30,14 @@ class SupabaseDiarioRepository implements DiarioRepository {
   }
 
   @override
+  Future<RegistroDiario?> buscarPorFilme(int movieId) {
+    return _tentar(
+      () => _service.buscarPorFilme(movieId),
+      'Não foi possível verificar o seu diário.',
+    );
+  }
+
+  @override
   Future<RegistroDiario> adicionar(RegistroDiario registro) {
     return _tentar(
       () => _service.adicionarRegistro(registro),

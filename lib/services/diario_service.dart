@@ -45,6 +45,20 @@ class DiarioService {
     return _converter(resposta);
   }
 
+  Future<RegistroDiario?> buscarPorFilme(int movieId) async {
+    final resposta = await _client
+        .from(_tabela)
+        .select()
+        .eq('user_id', _userId)
+        .eq('movie_id', movieId)
+        .order('data', ascending: false)
+        .limit(1)
+        .maybeSingle();
+
+    if (resposta == null) return null;
+    return RegistroDiario.fromJson(resposta);
+  }
+
   Future<RegistroDiario> adicionarRegistro(RegistroDiario registro) async {
     final dados = registro.toJson();
     dados['user_id'] = _userId;

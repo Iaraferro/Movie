@@ -10,6 +10,8 @@ abstract class DiarioRepository {
 
   Future<List<RegistroDiario>> listarComentariosPublicos();
 
+  Future<RegistroDiario?> buscarPorFilme(int movieId);
+
   Future<RegistroDiario> adicionar(RegistroDiario registro);
 
   Future<RegistroDiario> editar(RegistroDiario registro);
