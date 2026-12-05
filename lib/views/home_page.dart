@@ -3,12 +3,13 @@ import 'package:provider/provider.dart';
 import '../models/categoria_filme.dart';
 import '../models/movie.dart';
 import '../theme/app_theme.dart';
+import '../viewmodels/auth_viewmodel.dart';
 import '../viewmodels/home_viewmodel.dart';
 import '../viewmodels/view_status.dart';
 import 'cine_widgets.dart';
+import 'comentarios_page.dart';
 import 'diario_page.dart';
 import 'erro_view.dart';
-import 'login_page.dart';
 import 'movie_details_page.dart';
 import 'search_page.dart';
 
@@ -23,7 +24,6 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-    // Carrega os filmes assim que a tela abre
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<HomeViewModel>().carregarFilmes();
     });
@@ -44,6 +44,14 @@ class _HomePageState extends State<HomePage> {
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const SearchPage()),
+            ),
+          ),
+          IconButton(
+            tooltip: 'O que estão dizendo',
+            icon: const Icon(Icons.forum_outlined),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ComentariosPage()),
             ),
           ),
           IconButton(
@@ -103,7 +111,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  /// Chips de categoria (rolam para o lado se não couberem).
   Widget _buildCategorias(HomeViewModel vm) {
     return SizedBox(
       height: 50,
@@ -131,7 +138,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  /// Um caso para cada estado da tela.
   Widget _buildCorpo(HomeViewModel vm) {
     switch (vm.status) {
       case ViewStatus.inicial:
@@ -177,7 +183,6 @@ class _HomePageState extends State<HomePage> {
         GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          // Responsivo: o número de colunas acompanha a largura da tela.
           gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
             maxCrossAxisExtent: 200,
             childAspectRatio: 0.52,
@@ -191,7 +196,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  /// O filme grande do topo.
   Widget _buildDestaque(Movie filme) {
     return GestureDetector(
       onTap: () => _abrir(filme),
@@ -250,7 +254,7 @@ class _HomePageState extends State<HomePage> {
                   ),
                   const SizedBox(height: 10),
                   NotaEstrela(
-                    texto: filme.voteAverage.toStringAsFixed(1),
+                    texto: filme.notaTexto,
                     sufixo: filme.year,
                     tamanho: 14,
                   ),
@@ -282,7 +286,6 @@ class _HomePageState extends State<HomePage> {
                     ),
                   ),
                 ),
-                // O número grande do protótipo, em itálico, bem apagado.
                 Positioned(
                   right: 6,
                   top: 4,
@@ -309,7 +312,7 @@ class _HomePageState extends State<HomePage> {
           ),
           const SizedBox(height: 2),
           NotaEstrela(
-            texto: filme.voteAverage.toStringAsFixed(1),
+            texto: filme.notaTexto,
             sufixo: filme.year,
             tamanho: 12,
           ),
@@ -325,10 +328,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  /// Confirmação antes de sair da conta.
-  ///
-  /// Por enquanto só volta para o Login. Quando a autenticação do Bloco A
-  /// entrar, é aqui que o `signOut()` será chamado antes de navegar.
   Future<void> _confirmarSaida() async {
     final confirmou = await showDialog<bool>(
       context: context,
@@ -356,13 +355,6 @@ class _HomePageState extends State<HomePage> {
 
     if (confirmou != true || !mounted) return;
 
-    // Limpa a pilha: depois de sair, o botão de voltar não pode trazer
-    // o usuário de volta para dentro do app.
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (_) => const LoginPage()),
-      (rota) => false,
-    );
+    await context.read<AuthViewModel>().sair();
   }
 }
-

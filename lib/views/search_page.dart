@@ -25,7 +25,6 @@ class _SearchPageState extends State<SearchPage> {
     super.dispose();
   }
 
-  /// Valida o formulário e, se estiver ok, pede a busca ao ViewModel.
   void _buscar(SearchViewModel vm) {
     if (_formKey.currentState!.validate()) {
       vm.buscar(_controller.text);
@@ -173,7 +172,7 @@ class _SearchPageState extends State<SearchPage> {
                   ),
                   const SizedBox(height: 6),
                   NotaEstrela(
-                    texto: filme.voteAverage.toStringAsFixed(1),
+                    texto: filme.notaTexto,
                     sufixo: filme.year,
                     tamanho: 12,
                   ),
@@ -198,7 +197,6 @@ class _SearchPageState extends State<SearchPage> {
   }
 }
 
-/// Recadinho central dos estados inicial e vazio.
 class _Recado extends StatelessWidget {
   final IconData icone;
   final String texto;

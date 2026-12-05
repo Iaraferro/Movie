@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
-/// O nome do app: "Cine" reto e "Movie" em itálico lilás.
 class LogoCineMovie extends StatelessWidget {
   final double tamanho;
 
@@ -31,7 +30,6 @@ class LogoCineMovie extends StatelessWidget {
   }
 }
 
-/// O quadradinho lilás inclinado com o ícone de ingresso.
 class SeloLogo extends StatelessWidget {
   final double tamanho;
 
@@ -58,7 +56,6 @@ class SeloLogo extends StatelessWidget {
   }
 }
 
-/// Um rótulo pequeno em caixa alta, como "SESSÃO DE HOJE".
 class Rotulo extends StatelessWidget {
   final String texto;
   final Color cor;
@@ -80,10 +77,6 @@ class Rotulo extends StatelessWidget {
   }
 }
 
-/// O pôster do filme com os cantos do protótipo.
-///
-/// Se a imagem não existir ou falhar, no lugar aparece a "placa de papel":
-/// um cartaz colorido com o título, do jeito que o protótipo desenhou.
 class PosterFilme extends StatelessWidget {
   final String url;
   final String titulo;
@@ -102,10 +95,7 @@ class PosterFilme extends StatelessWidget {
     this.raio = 12,
   });
 
-  /// Os models devolvem um link de imagem cinza do placehold.co quando o
-  /// filme não tem pôster. Esse link carrega sem erro, então precisamos
-  /// reconhecê-lo aqui para mostrar a placa no lugar do retângulo vazio.
-  bool get _semImagem => url.isEmpty || url.contains('placehold.co');
+  bool get _semImagem => url.trim().isEmpty;
 
   @override
   Widget build(BuildContext context) {
@@ -164,8 +154,6 @@ class _PlacaFilme extends StatelessWidget {
     this.carregando = false,
   });
 
-  /// Em miniatura (card da lista) o rótulo e a moldura não cabem:
-  /// fica só a cor e o título, menor.
   bool get _compacta => largura != null && largura! < 110;
 
   @override
@@ -179,7 +167,6 @@ class _PlacaFilme extends StatelessWidget {
           : const EdgeInsets.fromLTRB(13, 16, 13, 14),
       child: Stack(
         children: [
-          // Moldura branca fininha por dentro, como no protótipo.
           if (!_compacta)
             Positioned.fill(
               left: -7,
@@ -194,50 +181,72 @@ class _PlacaFilme extends StatelessWidget {
                 ),
               ),
             ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              if (!_compacta)
-                const Rotulo(
-                  'CineMovie apresenta',
-                  cor: Colors.white70,
-                  tamanho: 9,
-                )
-              else
-                const SizedBox.shrink(),
-              if (carregando)
-                const Center(
-                  child: SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white70,
-                    ),
-                  ),
-                ),
-              Text(
-                titulo,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: Fontes.titulo(
-                  tamanho: _compacta ? 11 : 19,
-                  peso: FontWeight.w700,
-                  cor: Colors.white,
-                  altura: 1.05,
-                ),
-              ),
-            ],
+          // Sem o fill a coluna não ganha altura e o alinhamento não vale.
+          Positioned.fill(
+            child: _compacta ? _buildMiniatura() : _buildCartaz(),
           ),
         ],
       ),
     );
   }
+
+  Widget _buildCartaz() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        const Rotulo('CineMovie apresenta', cor: Colors.white70, tamanho: 9),
+        if (carregando) _buildRodinha(),
+        Text(
+          titulo,
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+          style: Fontes.titulo(
+            tamanho: 19,
+            peso: FontWeight.w700,
+            cor: Colors.white,
+            altura: 1.05,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMiniatura() {
+    if (carregando) return Center(child: _buildRodinha());
+
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        const Icon(Icons.movie_outlined, size: 20, color: Colors.white54),
+        const SizedBox(height: 6),
+        Text(
+          titulo,
+          maxLines: 2,
+          textAlign: TextAlign.center,
+          overflow: TextOverflow.ellipsis,
+          style: Fontes.titulo(
+            tamanho: 11,
+            peso: FontWeight.w700,
+            cor: Colors.white,
+            altura: 1.1,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRodinha() {
+    return const Center(
+      child: SizedBox(
+        width: 18,
+        height: 18,
+        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white70),
+      ),
+    );
+  }
 }
 
-/// O "carregando" do app, com a piadinha do protótipo.
-/// Usado na Home, na Busca e no Diário para as três esperarem igual.
 class CarregandoView extends StatelessWidget {
   final String texto;
 
@@ -258,9 +267,8 @@ class CarregandoView extends StatelessWidget {
   }
 }
 
-/// A nota com a estrela dourada, usada na Home, na Busca e no Diário.
 class NotaEstrela extends StatelessWidget {
-  final String texto;
+  final String? texto;
   final String? sufixo;
   final double tamanho;
 
@@ -273,13 +281,20 @@ class NotaEstrela extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (texto == null) {
+      return Text(
+        sufixo ?? 'Sem nota ainda',
+        style: TextStyle(fontSize: tamanho, color: Cores.textoFraco),
+      );
+    }
+
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(Icons.star, color: Cores.dourado, size: tamanho + 1),
         const SizedBox(width: 4),
         Text(
-          texto,
+          texto!,
           style: TextStyle(fontSize: tamanho, fontWeight: FontWeight.w700),
         ),
         if (sufixo != null)

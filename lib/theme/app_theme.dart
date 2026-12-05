@@ -1,45 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// As cores do CineMovie, tiradas do protótipo.
-/// Um lugar só para elas: nenhuma tela escreve cor na mão.
 class Cores {
   Cores._();
 
-  /// Fundo das telas.
   static const fundo = Color(0xFF110E1A);
 
-  /// Campos e superfícies levemente acima do fundo.
   static const superficie = Color(0xFF1A1626);
 
-  /// Cards.
   static const card = Color(0xFF221D30);
 
-  /// Cards em destaque / chip selecionado.
   static const cardAlto = Color(0xFF2C2640);
 
-  /// Bordas e divisórias.
   static const borda = Color(0xFF3A3350);
 
-  /// Lilás da marca: botões, links e palavras em itálico.
   static const lilas = Color(0xFFC7BFFF);
 
-  /// Texto escuro usado em cima do lilás.
   static const roxoEscuro = Color(0xFF2A1C70);
 
-  /// Dourado das estrelas e dos rótulos pequenos.
   static const dourado = Color(0xFFFFC94D);
 
-  /// Texto principal.
   static const texto = Color(0xFFEDE8F5);
 
-  /// Texto secundário.
   static const textoFraco = Color(0xFFB9B1CC);
 
-  /// Erro.
   static const erro = Color(0xFFFFB4AB);
 
-  /// Cores dos "pôsteres de papel" usados quando o filme não tem imagem.
   static const placas = [
     Color(0xFF4A2530),
     Color(0xFF7A4E22),
@@ -50,11 +36,9 @@ class Cores {
     Color(0xFF8C3F1E),
   ];
 
-  /// Escolhe sempre a mesma cor para o mesmo filme.
   static Color placaDe(int id) => placas[id.abs() % placas.length];
 }
 
-/// Tipografia: Fraunces (serifa) nos títulos, Manrope no resto.
 class Fontes {
   Fontes._();
 
@@ -75,7 +59,6 @@ class Fontes {
     );
   }
 
-  /// Os rótulos pequenos em caixa alta e espaçados ("SESSÃO DE HOJE").
   static TextStyle rotulo({Color cor = Cores.dourado, double tamanho = 12}) {
     return GoogleFonts.manrope(
       fontSize: tamanho,
@@ -86,13 +69,11 @@ class Fontes {
   }
 }
 
-/// O tema do app inteiro.
 ThemeData montarTema() {
   final base = ThemeData(
     useMaterial3: true,
     brightness: Brightness.dark,
     scaffoldBackgroundColor: Cores.fundo,
-    // Manrope como fonte padrão de tudo; os títulos pedem Fraunces à mão.
     fontFamily: GoogleFonts.manrope().fontFamily,
     colorScheme: const ColorScheme.dark(
       primary: Cores.lilas,
@@ -130,7 +111,6 @@ ThemeData montarTema() {
         side: const BorderSide(color: Cores.borda),
       ),
     ),
-    // Botão pílula do protótipo: lilás, 56 de altura, texto escuro.
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: Cores.lilas,
@@ -177,8 +157,6 @@ ThemeData montarTema() {
         borderSide: const BorderSide(color: Cores.erro, width: 2),
       ),
     ),
-    // Sem isto o segmento escolhido sai dourado (cor secundária) e foge
-    // da identidade lilás do resto do app.
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
         backgroundColor: WidgetStateProperty.resolveWith(

@@ -23,8 +23,7 @@ class HomeViewModel extends ChangeNotifier {
     try {
       final resultado = await _repository.buscarPorCategoria(solicitada);
 
-      // Se o usuário trocou de chip enquanto carregava, ignora esta resposta
-      // (senão ela sobrescreveria a lista da categoria nova).
+      // Resposta velha: o usuário trocou de chip enquanto carregava.
       if (solicitada != categoria) return;
 
       filmes = resultado;

@@ -16,8 +16,6 @@ class Movie {
   });
 
   factory Movie.fromJson(Map<String, dynamic> json) {
-    // O TMDB manda "" (texto vazio) quando não tem sinopse em português,
-    // então só o "?? valor padrão" não resolve: precisamos checar o vazio.
     final sinopse = json['overview'] as String?;
     final data = json['release_date'] as String?;
 
@@ -33,10 +31,11 @@ class Movie {
     );
   }
 
-  String get posterUrl => posterPath != null
-      ? 'https://image.tmdb.org/t/p/w500$posterPath'
-      : 'https://placehold.co/500x750/png?text=Sem+Imagem';
+  String? get notaTexto =>
+      voteAverage > 0 ? voteAverage.toStringAsFixed(1) : null;
 
-  /// Só o ano, para mostrar na tela (ex.: "2024").
+  String get posterUrl =>
+      posterPath != null ? 'https://image.tmdb.org/t/p/w500$posterPath' : '';
+
   String get year => releaseDate != null ? releaseDate!.substring(0, 4) : 'Sem data';
 }

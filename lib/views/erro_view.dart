@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
-/// Tela de erro reutilizável, com botão para tentar de novo.
 class ErroView extends StatelessWidget {
   final String mensagem;
   final VoidCallback onTentarNovamente;

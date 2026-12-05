@@ -27,7 +27,6 @@ class AuthViewModel extends ChangeNotifier {
     );
   }
 
-  // Estado disponibilizado para as Views.
   Session? get sessaoAtual => _sessao;
   User? get usuarioAtual => _sessao?.user;
   bool get estaAutenticado => _sessao != null;
@@ -41,7 +40,6 @@ class AuthViewModel extends ChangeNotifier {
     return ViewStatus.inicial;
   }
 
-  // Atualiza o estado após login, logout ou renovação da sessão.
   void _aoAlterarAutenticacao(AuthState estado) {
     _sessao = estado.session;
 

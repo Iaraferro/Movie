@@ -13,7 +13,6 @@ class MovieDetailsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // Sem AppBar: o botão de voltar flutuante já cumpre esse papel.
       body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -30,7 +29,9 @@ class MovieDetailsPage extends StatelessWidget {
                   ),
                   const SizedBox(height: 10),
                   NotaEstrela(
-                    texto: '${movie.voteAverage.toStringAsFixed(1)} / 10',
+                    texto: movie.notaTexto == null
+                        ? null
+                        : '${movie.notaTexto} / 10',
                     sufixo: movie.year,
                     tamanho: 15,
                   ),
@@ -59,7 +60,6 @@ class MovieDetailsPage extends StatelessWidget {
     );
   }
 
-  /// Pôster grande com o degradê que funde a imagem no fundo da tela.
   Widget _buildCapa(BuildContext context) {
     return Stack(
       children: [
@@ -102,7 +102,6 @@ class MovieDetailsPage extends StatelessWidget {
     );
   }
 
-  /// Folha que sobe de baixo com os dois caminhos do diário.
   void _abrirOpcoes(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,

@@ -1,32 +1,43 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../models/movie.dart';
 import '../theme/app_theme.dart';
+import '../viewmodels/auth_viewmodel.dart';
+import '../viewmodels/home_viewmodel.dart';
+import '../viewmodels/view_status.dart';
 import 'cine_widgets.dart';
-import 'home_page.dart';
 
-/// Tela de entrada: colagem de cartazes no topo, marca e botão embaixo.
-///
-/// O botão ainda é provisório — quem troca pelo login do Google é o
-/// Bloco A (Supabase Auth).
-class LoginPage extends StatelessWidget {
+class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
-  /// Só decoração: os cartazes da colagem do fundo.
-  static const _colagem = [
-    'Cidade de Deus',
-    'Parasita',
-    'Central do Brasil',
-    'O Auto da Compadecida',
-    'Amélie Poulain',
-    'Tropa de Elite',
-  ];
+  @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
+  static const int _cartazes = 6;
+
+  @override
+  void initState() {
+    super.initState();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final filmes = context.read<HomeViewModel>();
+      if (filmes.status == ViewStatus.inicial) filmes.carregarFilmes();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
+    final filmes = context.select<HomeViewModel, List<Movie>>(
+      (vm) => vm.filmes,
+    );
+
     return Scaffold(
       body: Stack(
         fit: StackFit.expand,
         children: [
-          _buildColagem(),
+          _buildColagem(filmes),
           _buildDegrade(),
           _buildConteudo(context),
         ],
@@ -34,8 +45,7 @@ class LoginPage extends StatelessWidget {
     );
   }
 
-  /// Grade de cartazes inclinada, sangrando para fora da tela.
-  Widget _buildColagem() {
+  Widget _buildColagem(List<Movie> filmes) {
     return Positioned(
       top: -70,
       left: -60,
@@ -49,40 +59,22 @@ class LoginPage extends StatelessWidget {
           crossAxisSpacing: 14,
           mainAxisSpacing: 14,
           childAspectRatio: 2 / 3,
-          children: List.generate(_colagem.length, (i) {
-            return Container(
-              decoration: BoxDecoration(
-                color: Cores.placaDe(i * 3 + 1),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              padding: const EdgeInsets.all(12),
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: Container(
-                      margin: const EdgeInsets.all(2),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: Colors.white24),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                    ),
-                  ),
-                  Align(
-                    alignment: Alignment.bottomLeft,
-                    child: Text(
-                      _colagem[i],
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: Fontes.titulo(
-                        tamanho: 17,
-                        peso: FontWeight.w700,
-                        cor: Colors.white,
-                        altura: 1.05,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+          children: List.generate(_cartazes, (i) {
+            if (i >= filmes.length) {
+              return DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Cores.placaDe(i * 3 + 1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              );
+            }
+
+            final filme = filmes[i];
+            return PosterFilme(
+              url: filme.posterUrl,
+              titulo: filme.title,
+              id: filme.id,
+              raio: 10,
             );
           }),
         ),
@@ -90,7 +82,6 @@ class LoginPage extends StatelessWidget {
     );
   }
 
-  /// Degradê que apaga a colagem e devolve o fundo da tela.
   Widget _buildDegrade() {
     return const DecoratedBox(
       decoration: BoxDecoration(
@@ -98,12 +89,12 @@ class LoginPage extends StatelessWidget {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            Color(0x40110E1A),
-            Color(0xB3110E1A),
+            Color(0x59110E1A),
+            Color(0xC2110E1A),
             Cores.fundo,
             Cores.fundo,
           ],
-          stops: [0.0, 0.42, 0.68, 1.0],
+          stops: [0.0, 0.45, 0.70, 1.0],
         ),
       ),
     );
@@ -142,31 +133,57 @@ class LoginPage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 32),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: () {
-                      // Provisório: será trocado pelo login com Google (Supabase)
-                      Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(builder: (_) => const HomePage()),
-                      );
-                    },
-                    icon: const Icon(Icons.login, size: 20),
-                    label: const Text('Entrar com Google'),
-                  ),
-                ),
+                _buildBotao(context),
                 const SizedBox(height: 14),
-                const Center(
-                  child: Text(
-                    'Protótipo: o login ainda não é real.',
-                    style: TextStyle(fontSize: 12, color: Cores.textoFraco),
-                  ),
-                ),
+                _buildRecado(context),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildBotao(BuildContext context) {
+    final auth = context.watch<AuthViewModel>();
+
+    return SizedBox(
+      width: double.infinity,
+      child: FilledButton.icon(
+        onPressed: auth.carregando
+            ? null
+            : () => context.read<AuthViewModel>().entrarComGoogle(),
+        icon: auth.carregando
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.login, size: 20),
+        label: Text(auth.carregando ? 'Abrindo o Google…' : 'Entrar com Google'),
+      ),
+    );
+  }
+
+  Widget _buildRecado(BuildContext context) {
+    final erro = context.select<AuthViewModel, String>(
+      (auth) => auth.mensagemErro,
+    );
+
+    if (erro.isEmpty) {
+      return const Center(
+        child: Text(
+          'Entre para guardar seu diário na sua conta.',
+          style: TextStyle(fontSize: 12, color: Cores.textoFraco),
+        ),
+      );
+    }
+
+    return Center(
+      child: Text(
+        erro,
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 12, color: Cores.erro),
       ),
     );
   }

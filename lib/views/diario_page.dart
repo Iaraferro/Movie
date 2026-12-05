@@ -10,8 +10,6 @@ import 'cine_widgets.dart';
 import 'diario_form_page.dart';
 import 'erro_view.dart';
 
-/// O diário do usuário, com uma aba para cada tipo de registro.
-/// Trocar de aba não filtra a lista aqui: pede uma consulta nova ao banco.
 class DiarioPage extends StatefulWidget {
   const DiarioPage({super.key});
 
@@ -71,7 +69,6 @@ class _DiarioPageState extends State<DiarioPage>
     );
   }
 
-  /// Contagem da aba aberta e o menu de ordenação.
   Widget _buildResumo(DiarioViewModel vm) {
     final mostrarContagem = vm.status == ViewStatus.sucesso;
     final plural = vm.quantidade == 1 ? 'filme' : 'filmes';
@@ -116,7 +113,6 @@ class _DiarioPageState extends State<DiarioPage>
     );
   }
 
-  /// Um caso para cada estado, como nas outras telas do app.
   Widget _buildCorpo(DiarioViewModel vm) {
     switch (vm.status) {
       case ViewStatus.inicial:
@@ -215,6 +211,31 @@ class _DiarioPageState extends State<DiarioPage>
                           style: const TextStyle(fontSize: 13, height: 1.4),
                         ),
                       ],
+                      if (registro.comentarioPublico != null) ...[
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.forum_outlined,
+                              size: 14,
+                              color: Cores.lilas,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                registro.comentarioPublico!,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  height: 1.4,
+                                  color: Cores.lilas,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                       const SizedBox(height: 8),
                       Text(
                         registro.dataTexto,
@@ -229,8 +250,6 @@ class _DiarioPageState extends State<DiarioPage>
               ],
             ),
             const SizedBox(height: 4),
-            // Wrap em vez de Row: em tela estreita os botões descem de linha
-            // sozinhos, sem estourar.
             Align(
               alignment: Alignment.centerRight,
               child: Wrap(
@@ -257,7 +276,6 @@ class _DiarioPageState extends State<DiarioPage>
     );
   }
 
-  /// A nota, quando assistido; o carimbo, quando é da lista de nunca assistir.
   Widget _buildSelo(RegistroDiario registro, ColorScheme cores) {
     if (registro.tipo == TipoRegistro.nunca) {
       return Container(

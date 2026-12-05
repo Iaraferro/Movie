@@ -5,8 +5,6 @@ import '../models/tipo_registro.dart';
 import '../repositories/diario_repository.dart';
 import 'view_status.dart';
 
-/// Estado da tela do diário. Não conhece nenhum widget: a View só lê
-/// estes campos e chama estes métodos.
 class DiarioViewModel extends ChangeNotifier {
   final DiarioRepository _repository;
 
@@ -18,8 +16,6 @@ class DiarioViewModel extends ChangeNotifier {
   List<RegistroDiario> registros = [];
   String mensagemErro = '';
 
-  /// Fica true enquanto salva ou exclui, para a tela travar o botão
-  /// e não deixar o usuário salvar duas vezes.
   bool ocupado = false;
 
   Future<void> carregar() async {
@@ -35,8 +31,7 @@ class DiarioViewModel extends ChangeNotifier {
         ordem: ordemPedida,
       );
 
-      // Se o usuário trocou de aba ou de ordem enquanto carregava, esta
-      // resposta ficou velha: ignora para não sobrescrever a lista nova.
+      // Resposta velha: o usuário trocou de aba enquanto carregava.
       if (tipoPedido != tipo || ordemPedida != ordem) return;
 
       registros = resultado;
@@ -54,7 +49,6 @@ class DiarioViewModel extends ChangeNotifier {
     if (novo == tipo) return;
     tipo = novo;
 
-    // "Maior nota" não existe na aba de nunca assistir.
     if (!OrdemDiario.para(tipo).contains(ordem)) {
       ordem = OrdemDiario.recentes;
     }
@@ -68,8 +62,6 @@ class DiarioViewModel extends ChangeNotifier {
     carregar();
   }
 
-  /// Cria (quando o id está vazio) ou atualiza um registro.
-  /// Devolve true se deu certo; se não, a mensagem fica em [mensagemErro].
   Future<bool> salvar(RegistroDiario registro) async {
     ocupado = true;
     notifyListeners();
@@ -108,12 +100,9 @@ class DiarioViewModel extends ChangeNotifier {
     }
   }
 
-  /// Usado pelo "Desfazer" do aviso de exclusão: grava o registro de novo.
-  /// O id antigo se perde — o banco gera um novo.
   Future<bool> desfazerExclusao(RegistroDiario registro) {
     return salvar(registro.copyWith(id: ''));
   }
 
-  /// Quantidade da aba aberta, para o resumo no topo da tela.
   int get quantidade => registros.length;
 }

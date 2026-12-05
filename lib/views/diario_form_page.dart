@@ -4,21 +4,13 @@ import '../models/movie.dart';
 import '../models/registro_diario.dart';
 import '../models/tipo_registro.dart';
 import '../theme/app_theme.dart';
+import '../viewmodels/comentarios_viewmodel.dart';
 import '../viewmodels/diario_viewmodel.dart';
 import 'cine_widgets.dart';
 
-/// Formulário do diário. Serve para criar (a partir de um filme do TMDB)
-/// e para editar um registro que já existe.
-///
-/// Os campos mudam conforme o tipo escolhido: "assistido" pede nota e
-/// aceita comentário; "nunca assistir" não tem nota e exige o motivo.
 class DiarioFormPage extends StatefulWidget {
-  /// Filme do TMDB, quando é um registro novo.
   final Movie? filme;
-
-  /// Registro já salvo, quando é edição.
   final RegistroDiario? registro;
-
   final TipoRegistro tipoInicial;
 
   const DiarioFormPage.novo({
@@ -40,15 +32,16 @@ class DiarioFormPage extends StatefulWidget {
 class _DiarioFormPageState extends State<DiarioFormPage> {
   final _formulario = GlobalKey<FormState>();
   final _comentario = TextEditingController();
+  final _comentarioPublico = TextEditingController();
   final _motivo = TextEditingController();
 
   late TipoRegistro _tipo;
   int _nota = 7;
 
   static const _limiteComentario = 280;
+  static const _limitePublico = 200;
   static const _limiteMotivo = 140;
 
-  /// Atalhos para o campo de motivo, para não começar com a tela em branco.
   static const _sugestoes = [
     'Não curto o gênero',
     'Já tomei spoiler',
@@ -65,6 +58,7 @@ class _DiarioFormPageState extends State<DiarioFormPage> {
     if (registro != null) {
       _nota = registro.nota ?? 7;
       _comentario.text = registro.comentario ?? '';
+      _comentarioPublico.text = registro.comentarioPublico ?? '';
       _motivo.text = registro.motivo ?? '';
     }
   }
@@ -72,6 +66,7 @@ class _DiarioFormPageState extends State<DiarioFormPage> {
   @override
   void dispose() {
     _comentario.dispose();
+    _comentarioPublico.dispose();
     _motivo.dispose();
     super.dispose();
   }
@@ -95,7 +90,6 @@ class _DiarioFormPageState extends State<DiarioFormPage> {
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: ConstrainedBox(
-            // Em tela larga o formulário para de esticar e fica legível.
             constraints: const BoxConstraints(maxWidth: 520),
             child: Form(
               key: _formulario,
@@ -115,26 +109,12 @@ class _DiarioFormPageState extends State<DiarioFormPage> {
                     _buildNota(),
                     const SizedBox(height: 24),
                     _buildComentario(),
+                    const SizedBox(height: 8),
+                    _buildComentarioPublico(),
                   ] else
                     _buildMotivo(),
                   const SizedBox(height: 32),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                      ),
-                      onPressed: vm.ocupado ? null : _salvar,
-                      icon: vm.ocupado
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.check),
-                      label: Text(vm.ocupado ? 'Salvando...' : 'Salvar'),
-                    ),
-                  ),
+                  _buildBotaoSalvar(vm.ocupado),
                 ],
               ),
             ),
@@ -183,9 +163,7 @@ class _DiarioFormPageState extends State<DiarioFormPage> {
               value: tipo,
               label: Text(tipo.titulo),
               icon: Icon(
-                tipo == TipoRegistro.assistido
-                    ? Icons.visibility
-                    : Icons.block,
+                tipo == TipoRegistro.assistido ? Icons.visibility : Icons.block,
                 size: 18,
               ),
             ),
@@ -211,10 +189,7 @@ class _DiarioFormPageState extends State<DiarioFormPage> {
             const Spacer(),
             Text(
               '$_nota / 10',
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
           ],
         ),
@@ -237,11 +212,34 @@ class _DiarioFormPageState extends State<DiarioFormPage> {
       maxLength: _limiteComentario,
       textInputAction: TextInputAction.newline,
       decoration: const InputDecoration(
-        labelText: 'Comentário (opcional)',
+        labelText: 'Comentário (só você vê)',
         hintText: 'O que você achou?',
         border: OutlineInputBorder(),
         alignLabelWithHint: true,
       ),
+    );
+  }
+
+  Widget _buildComentarioPublico() {
+    return TextFormField(
+      controller: _comentarioPublico,
+      maxLines: 3,
+      maxLength: _limitePublico,
+      decoration: const InputDecoration(
+        labelText: 'Comentário público (opcional)',
+        hintText: 'Uma opinião para quem usa o app',
+        helperText: 'Aparece em "O que estão dizendo" para todo mundo logado.',
+        helperMaxLines: 2,
+        border: OutlineInputBorder(),
+        alignLabelWithHint: true,
+      ),
+      validator: (valor) {
+        final texto = (valor ?? '').trim();
+        if (texto.isNotEmpty && texto.length < 3) {
+          return 'Escreva um comentário um pouco maior.';
+        }
+        return null;
+      },
     );
   }
 
@@ -267,11 +265,7 @@ class _DiarioFormPageState extends State<DiarioFormPage> {
           },
         ),
         const SizedBox(height: 8),
-        const Rotulo(
-          'Sugestões rápidas',
-          cor: Cores.textoFraco,
-          tamanho: 10,
-        ),
+        const Rotulo('Sugestões rápidas', cor: Cores.textoFraco, tamanho: 10),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
@@ -282,7 +276,6 @@ class _DiarioFormPageState extends State<DiarioFormPage> {
                   label: Text(texto),
                   onPressed: () {
                     setState(() => _motivo.text = texto);
-                    // Revalida para o erro sumir assim que a sugestão entra.
                     _formulario.currentState?.validate();
                   },
                 ),
@@ -293,24 +286,49 @@ class _DiarioFormPageState extends State<DiarioFormPage> {
     );
   }
 
+  Widget _buildBotaoSalvar(bool ocupado) {
+    return SizedBox(
+      width: double.infinity,
+      child: FilledButton.icon(
+        style: FilledButton.styleFrom(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+        ),
+        onPressed: ocupado ? null : _salvar,
+        icon: ocupado
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.check),
+        label: Text(ocupado ? 'Salvando...' : 'Salvar'),
+      ),
+    );
+  }
+
   Future<void> _salvar() async {
     if (!(_formulario.currentState?.validate() ?? false)) return;
 
     final comentario = _comentario.text.trim();
+    final publico = _comentarioPublico.text.trim();
     final motivo = _motivo.text.trim();
     final ehAssistido = _tipo == TipoRegistro.assistido;
+
+    final temComentario = ehAssistido && comentario.isNotEmpty;
+    final temPublico = ehAssistido && publico.isNotEmpty;
 
     final RegistroDiario paraSalvar;
     if (widget.ehEdicao) {
       paraSalvar = widget.registro!.copyWith(
         tipo: _tipo,
         nota: ehAssistido ? _nota : null,
-        comentario: ehAssistido && comentario.isNotEmpty ? comentario : null,
+        comentario: temComentario ? comentario : null,
+        comentarioPublico: temPublico ? publico : null,
         motivo: ehAssistido ? null : motivo,
-        // O copyWith ignora nulo, então os "limpar" existem para apagar de
-        // verdade o que não pertence ao tipo escolhido.
+        // O copyWith ignora nulo: os "limpar" apagam de verdade.
         limparNota: !ehAssistido,
-        limparComentario: !ehAssistido || comentario.isEmpty,
+        limparComentario: !temComentario,
+        limparComentarioPublico: !temPublico,
         limparMotivo: ehAssistido,
       );
     } else {
@@ -318,12 +336,14 @@ class _DiarioFormPageState extends State<DiarioFormPage> {
         widget.filme!,
         tipo: _tipo,
         nota: ehAssistido ? _nota : null,
-        comentario: ehAssistido && comentario.isNotEmpty ? comentario : null,
+        comentario: temComentario ? comentario : null,
+        comentarioPublico: temPublico ? publico : null,
         motivo: ehAssistido ? null : motivo,
       );
     }
 
     final vm = context.read<DiarioViewModel>();
+    final comentarios = context.read<ComentariosViewModel>();
     final avisos = ScaffoldMessenger.of(context);
     final navegacao = Navigator.of(context);
 
@@ -333,6 +353,8 @@ class _DiarioFormPageState extends State<DiarioFormPage> {
       avisos.showSnackBar(SnackBar(content: Text(vm.mensagemErro)));
       return;
     }
+
+    if (temPublico) await comentarios.carregar();
 
     navegacao.pop();
     avisos.showSnackBar(

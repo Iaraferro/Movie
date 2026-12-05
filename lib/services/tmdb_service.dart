@@ -4,7 +4,6 @@ import 'package:http/http.dart' as http;
 import '../models/categoria_filme.dart';
 import '../models/movie.dart';
 
-/// Erro com mensagem já pronta para mostrar ao usuário.
 class TmdbException implements Exception {
   final String mensagem;
   TmdbException(this.mensagem);
@@ -17,17 +16,14 @@ class TmdbService {
   final String _apiKey = dotenv.env['TMDB_API_KEY'] ?? '';
   static const String _host = 'api.themoviedb.org';
 
-  /// Busca por nome.
   Future<List<Movie>> searchMovies(String query) {
     return _buscarLista('search/movie', {'query': query});
   }
 
-  /// Lista por categoria (populares, em cartaz...).
   Future<List<Movie>> getMovies(CategoriaFilme categoria) {
     return _buscarLista(_caminhoDa(categoria), {'page': '1'});
   }
 
-  /// Só o service conhece os endereços da API.
   String _caminhoDa(CategoriaFilme categoria) {
     switch (categoria) {
       case CategoriaFilme.populares:
@@ -41,12 +37,11 @@ class TmdbService {
     }
   }
 
-  /// Único lugar que chama a API: todos os métodos acima usam este.
   Future<List<Movie>> _buscarLista(
     String caminho,
     Map<String, String> parametros,
   ) async {
-    // Uri.https já codifica o texto da busca (acentos, espaços, "&"...).
+    // Uri.https codifica o texto da busca (acentos, espaços, "&").
     final url = Uri.https(_host, '/3/$caminho', {
       'api_key': _apiKey,
       'language': 'pt-BR',
